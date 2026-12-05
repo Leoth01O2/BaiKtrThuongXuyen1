@@ -46,6 +46,32 @@ app.MapPost("/api/equipments", async (CreateEquipmentRequest? request, IHubConte
     return Results.Created($"/api/equipments/{item.Id}", item);
 });
 
+app.MapDelete("/api/equipments/{id:int}", async (int id, IHubContext<EquipmentHub> hubContext) =>
+{
+    bool deleted;
+    lock (equipmentsLock)
+    {
+        var index = equipments.FindIndex(x => x.Id == id);
+        if (index >= 0)
+        {
+            equipments.RemoveAt(index);
+            deleted = true;
+        }
+        else
+        {
+            deleted = false;
+        }
+    }
+
+    if (!deleted)
+    {
+        return Results.NotFound(new ApiError("Khong tim thay thiet bi."));
+    }
+
+    await hubContext.Clients.All.SendAsync("EquipmentDeleted", new EquipmentDeletedMessage(id));
+    return Results.NoContent();
+});
+
 app.MapHub<EquipmentHub>("/hubs/equipments");
 
 app.Run();
@@ -56,4 +82,5 @@ sealed class EquipmentHub : Hub
 
 record CreateEquipmentRequest(string? Name);
 record EquipmentItem(int Id, string Name, bool IsCheckedOut);
+record EquipmentDeletedMessage(int Id);
 record ApiError(string Message);
