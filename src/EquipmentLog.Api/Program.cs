@@ -1,4 +1,8 @@
+using Microsoft.AspNetCore.SignalR;
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 var equipments = new List<EquipmentItem>();
@@ -24,7 +28,7 @@ app.MapGet("/api/equipments/{id:int}", (int id) =>
     }
 });
 
-app.MapPost("/api/equipments", (CreateEquipmentRequest? request) =>
+app.MapPost("/api/equipments", async (CreateEquipmentRequest? request, IHubContext<EquipmentHub> hubContext) =>
 {
     if (request is null || string.IsNullOrWhiteSpace(request.Name))
     {
@@ -38,10 +42,17 @@ app.MapPost("/api/equipments", (CreateEquipmentRequest? request) =>
         equipments.Add(item);
     }
 
+    await hubContext.Clients.All.SendAsync("EquipmentCreated", item);
     return Results.Created($"/api/equipments/{item.Id}", item);
 });
 
+app.MapHub<EquipmentHub>("/hubs/equipments");
+
 app.Run();
+
+sealed class EquipmentHub : Hub
+{
+}
 
 record CreateEquipmentRequest(string? Name);
 record EquipmentItem(int Id, string Name, bool IsCheckedOut);
