@@ -22,6 +22,11 @@ connection.On<EquipmentItem>("EquipmentCreated", item =>
     Console.WriteLine($"[NEW] {item.Id} - {item.Name}");
 });
 
+connection.On<EquipmentDeletedMessage>("EquipmentDeleted", message =>
+{
+    Console.WriteLine($"[DELETED] {message.Id}");
+});
+
 await connection.StartAsync();
 Console.WriteLine("Da ket noi SignalR. Nhap ten thiet bi (go 'exit' de thoat):");
 
@@ -48,4 +53,5 @@ while (true)
 
 record CreateEquipmentRequest(string? Name);
 record EquipmentItem(int Id, string Name, bool IsCheckedOut);
+record EquipmentDeletedMessage(int Id);
 record ApiError(string? Message);
