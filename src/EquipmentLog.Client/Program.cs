@@ -1,10 +1,16 @@
-﻿using System.Text;
+using System.Net.Http.Json;
+using System.Text;
 using Microsoft.AspNetCore.SignalR.Client;
 
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
 
 var apiBaseUrl = args.Length > 0 ? args[0].TrimEnd('/') : "http://localhost:5000";
+
+using var http = new HttpClient
+{
+    BaseAddress = new Uri(apiBaseUrl)
+};
 
 await using var connection = new HubConnectionBuilder()
     .WithUrl($"{apiBaseUrl}/hubs/equipments")
@@ -17,7 +23,29 @@ connection.On<EquipmentItem>("EquipmentCreated", item =>
 });
 
 await connection.StartAsync();
-Console.WriteLine("Da ket noi SignalR. Nhan Enter de thoat...");
-Console.ReadLine();
+Console.WriteLine("Da ket noi SignalR. Nhap ten thiet bi (go 'exit' de thoat):");
 
+while (true)
+{
+    var name = Console.ReadLine();
+    if (name is null || name.Equals("exit", StringComparison.OrdinalIgnoreCase))
+    {
+        break;
+    }
+
+    var response = await http.PostAsJsonAsync("/api/equipments", new CreateEquipmentRequest(name));
+    if (response.IsSuccessStatusCode)
+    {
+        var created = await response.Content.ReadFromJsonAsync<EquipmentItem>();
+        Console.WriteLine($"Tao thanh cong ({(int)response.StatusCode}): {created?.Id} - {created?.Name}");
+    }
+    else
+    {
+        var error = await response.Content.ReadFromJsonAsync<ApiError>();
+        Console.WriteLine($"Loi ({(int)response.StatusCode}): {error?.Message}");
+    }
+}
+
+record CreateEquipmentRequest(string? Name);
 record EquipmentItem(int Id, string Name, bool IsCheckedOut);
+record ApiError(string? Message);
