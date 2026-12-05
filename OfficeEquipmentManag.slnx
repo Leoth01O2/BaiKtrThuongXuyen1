@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EquipmentLog.Api/EquipmentLog.Api.csproj" />
+    <Project Path="src/EquipmentLog.Client/EquipmentLog.Client.csproj" />
+  </Folder>
+</Solution>
