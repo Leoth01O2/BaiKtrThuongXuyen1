@@ -5,6 +5,7 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
+// Khoa danh sach trong RAM khi nhieu luong truy cap
 var equipments = new List<EquipmentItem>();
 var equipmentsLock = new object();
 var nextId = 1;
@@ -36,12 +37,14 @@ app.MapPost("/api/equipments", async (CreateEquipmentRequest? request, IHubConte
     }
 
     EquipmentItem item;
+    // Dong bo khi tang id va them vao danh sach
     lock (equipmentsLock)
     {
         item = new EquipmentItem(nextId++, request.Name.Trim(), false);
         equipments.Add(item);
     }
 
+    // Gui thong bao ngoai lock de tranh giu khoa khi cho mang
     await hubContext.Clients.All.SendAsync("EquipmentCreated", item);
     return Results.Created($"/api/equipments/{item.Id}", item);
 });
@@ -72,6 +75,7 @@ app.MapDelete("/api/equipments/{id:int}", async (int id, IHubContext<EquipmentHu
     return Results.NoContent();
 });
 
+// Anh xa hub cho client ket noi
 app.MapHub<EquipmentHub>("/hubs/equipments");
 
 app.Run();

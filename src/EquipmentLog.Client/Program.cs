@@ -17,6 +17,7 @@ await using var connection = new HubConnectionBuilder()
     .WithAutomaticReconnect()
     .Build();
 
+// Dang ky nhan su kien truoc khi mo ket noi
 connection.On<EquipmentItem>("EquipmentCreated", item =>
 {
     Console.WriteLine($"[NEW] {item.Id} - {item.Name}");
@@ -30,6 +31,7 @@ connection.On<EquipmentDeletedMessage>("EquipmentDeleted", message =>
 await connection.StartAsync();
 Console.WriteLine("Da ket noi SignalR. Nhap ten thiet bi (go 'exit' de thoat):");
 
+// Giu chuong trinh chay va cho nhap ten tu ban phim
 while (true)
 {
     var name = Console.ReadLine();
